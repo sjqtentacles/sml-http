@@ -113,6 +113,32 @@ struct
       val () = checkString "html serialize"
                  ("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: 11\r\n\r\n<h1>hi</h1>",
                   Http.serializeResponse rh)
+
+      (* Oversized untrusted numeric input must return NONE (documented
+         failure), never raise Overflow. On this toolchain MLton's Int is
+         32-bit and Poly/ML's is 63-bit, so an unchecked Int.fromString would
+         crash on MLton and diverge from Poly/ML. These inputs sit past 2^31
+         (2147483648) and a 12-digit value, so both compilers must agree. *)
+      val () = section "integer overflow (untrusted numeric input)"
+      (* Map a parse to its status (or a sentinel) so a raise surfaces as a
+         clean FAIL rather than aborting the binary; the record itself is not
+         an equality type (headers), so compare via the status field. *)
+      fun safeStatus s = (case Http.parseResponse s of
+                              SOME r => SOME (#status r) | NONE => NONE) handle _ => SOME ~1
+      val () = checkBool "status code just over 2^31 -> NONE"
+                 (true, safeStatus "HTTP/1.1 2147483648 Big\r\n\r\n" = NONE)
+      val () = checkBool "status code 12 digits -> NONE"
+                 (true, safeStatus "HTTP/1.1 999999999999 Big\r\n\r\n" = NONE)
+      val () = checkBool "normal status still parses"
+                 (true, safeStatus "HTTP/1.1 200 OK\r\n\r\n" = SOME 200)
+      fun safeBody hdr raw = (Http.decodeBody (Headers.fromList [("Content-Length", hdr)]) raw)
+                             handle _ => SOME "RAISED"
+      val () = checkBool "Content-Length just over 2^31 -> NONE"
+                 (true, safeBody "2147483648" "hi" = NONE)
+      val () = checkBool "Content-Length 12 digits -> NONE"
+                 (true, safeBody "999999999999" "hi" = NONE)
+      val () = checkBool "normal Content-Length still decodes"
+                 (true, safeBody "2" "hi" = SOME "hi")
     in
       ()
     end

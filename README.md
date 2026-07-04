@@ -111,7 +111,14 @@ make cli         # build bin/http (MLton)
 make example     # build + run the demo
 ```
 
-**37 deterministic checks**, green under both compilers.
+**62 deterministic checks**, green under both compilers.
+
+Numeric fields parsed from untrusted messages (response status code,
+`Content-Length`) are range-checked via `IntInf` and bounded to a fixed 32-bit
+signed range, so an oversized value returns `NONE` instead of raising
+`Overflow`. This matters because on this toolchain MLton's `Int` is 32-bit and
+Poly/ML's is 63-bit (both fixed width; only `IntInf` is arbitrary precision),
+so an unchecked parse would crash on MLton and diverge from Poly/ML.
 
 ## Demo
 
@@ -174,7 +181,7 @@ lib/github.com/sjqtentacles/
     sources.mlb sml-http.mlb
   sml-uri/              vendored dependency (committed)
 bin/http.{sml,mlb}      CLI
-test/                   Harness suite (37 checks)
+test/                   Harness suite (62 checks)
 ```
 
 ## Vendoring
