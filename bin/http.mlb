@@ -1,5 +1,0 @@
-$(SML_LIB)/basis/basis.mlb
-
-../lib/github.com/sjqtentacles/sml-http/sources.mlb
-
-http.sml
