@@ -8,7 +8,7 @@ CLI_MLB    := bin/http.mlb
 SRCS       := $(wildcard $(LIBDIR)/*.sml $(LIBDIR)/*.sig $(VENDOR)/*.sml $(VENDOR)/*.sig) \
               $(wildcard test/*.sml) $(TEST_MLB) $(LIBDIR)/sources.mlb $(VENDOR)/sources.mlb
 
-.PHONY: all test poly test-poly all-tests cli example clean
+.PHONY: all test poly test-poly verify-identical all-tests cli example clean
 
 all: $(BIN)/test-mlton
 
@@ -26,7 +26,7 @@ $(BIN)/test-poly: $(SRCS) tools/polybuild | $(BIN)
 test-poly: $(BIN)/test-poly
 	$(BIN)/test-poly
 
-all-tests: test test-poly
+all-tests: test test-poly verify-identical
 
 example: $(BIN)/demo
 	./$(BIN)/demo
@@ -45,3 +45,11 @@ $(BIN):
 clean:
 	rm -f $(BIN)/test-mlton $(BIN)/test-poly $(BIN)/http
 	rm -f *.o
+
+# The dual-compiler contract: both suites must print byte-identical output.
+# Recursive make -s captures the raw suite stdout regardless of poly strategy.
+verify-identical:
+	$(MAKE) -s test > $(BIN)/out-mlton.txt
+	$(MAKE) -s test-poly > $(BIN)/out-poly.txt
+	diff $(BIN)/out-mlton.txt $(BIN)/out-poly.txt
+	@echo "byte-identical: OK"
