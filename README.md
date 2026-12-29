@@ -116,7 +116,7 @@ make cli         # build bin/http (MLton)
 make example     # build + run the demo
 ```
 
-**142 deterministic checks**, green under both compilers.
+**145 deterministic checks**, green under both compilers.
 
 Numeric fields parsed from untrusted messages (response status code,
 `Content-Length`, chunk size) must be digits only and at most 2147483647, so an
@@ -185,7 +185,7 @@ lib/github.com/sjqtentacles/
     sources.mlb sml-http.mlb
   sml-uri/              vendored dependency (committed)
 bin/http.{sml,mlb}      CLI
-test/                   Harness suite (142 checks)
+test/                   Harness suite (145 checks)
 ```
 
 ## Vendoring

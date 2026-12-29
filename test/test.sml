@@ -201,7 +201,12 @@ struct
       val () = checkBool "xchunked" (true, te ["xchunked"] = NONE)
       val () = checkBool "chunked not last" (true, te ["chunked, gzip"] = NONE)
       val () = checkBool "chunked twice" (true, te ["chunked", "chunked"] = NONE)
-      val () = checkBool "no chunked" (true, te ["gzip"] = NONE)
+      val () = checkBool "chunked among others twice" (true, te ["chunked, gzip, chunked"] = NONE)
+      val () = checkBool "no chunked: until close" (true, te ["gzip"] = SOME wiki)
+      val () = checkBool "no chunked overrides Content-Length"
+                 (true, body [("Transfer-Encoding", "gzip"), ("Content-Length", "1")] "hello"
+                        = SOME "hello")
+      val () = checkBool "empty Transfer-Encoding" (true, te [""] = SOME wiki)
       val () = checkBool "Transfer-Encoding overrides Content-Length"
                  (true, body [("Content-Length", "1"), ("Transfer-Encoding", "chunked")] wiki
                         = SOME "Wiki")

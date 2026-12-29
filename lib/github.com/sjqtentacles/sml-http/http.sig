@@ -78,9 +78,11 @@ sig
      decodeBody returns the message body honoring Transfer-Encoding (which
      overrides Content-Length) or Content-Length; if neither is present the whole
      input is the body. All lines of a repeated field count. NONE if chunked is
-     not the final transfer coding, if Content-Length values are invalid or
-     differ, or if the body is incomplete. Codings before chunked, such as gzip,
-     are not undone. *)
+     applied twice or is not the final transfer coding, if Content-Length values
+     are invalid or differ, or if the body is incomplete. Codings other than
+     chunked, such as gzip, are not undone. With only such codings the whole input
+     is the body: a response then runs until the connection closes, but a server
+     must reject such a request (RFC 9112 6.3). *)
   val decodeBody   : Headers.headers -> string -> string option
   (* Decode a complete chunked body, up to and including the empty line after
      the last chunk. Chunk extensions and trailer fields are dropped. *)

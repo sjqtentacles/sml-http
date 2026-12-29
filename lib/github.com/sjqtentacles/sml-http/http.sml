@@ -285,17 +285,23 @@ struct
       (List.concat (List.map (String.fields (fn c => c = #","))
                              (Headers.getAll headers name)))
 
-  (* True if the transfer codings end in chunked, applied once. *)
-  fun isChunked headers =
-    case List.rev (List.filter (fn t => t <> "")
-           (List.map (String.map Char.toLower) (listMembers headers "Transfer-Encoding"))) of
-        last :: earlier =>
-          last = "chunked" andalso not (List.exists (fn t => t = "chunked") earlier)
-      | [] => false
+  (* If chunked is the last transfer coding, applied once, decode it. If it is
+     not among them, the body runs to the end of the connection. Any other
+     mention of chunked is an error. *)
+  fun decodeTransfer headers raw =
+    let
+      fun mentions t = String.isSubstring "chunked" t
+      val codings = List.filter (fn t => t <> "")
+        (List.map (String.map Char.toLower) (listMembers headers "Transfer-Encoding"))
+    in
+      case List.filter mentions codings of
+          [] => SOME raw
+        | [_] => if List.last codings = "chunked" then decodeChunked raw else NONE
+        | _ => NONE
+    end
 
   fun decodeBody headers raw =
-    if Headers.has headers "Transfer-Encoding"
-    then if isChunked headers then decodeChunked raw else NONE
+    if Headers.has headers "Transfer-Encoding" then decodeTransfer headers raw
     else if Headers.has headers "Content-Length"
     then
       (case List.map parseContentLength (listMembers headers "Content-Length") of
