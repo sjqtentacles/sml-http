@@ -41,6 +41,9 @@ val parseRequest    : string -> request option
 val parseResponse   : string -> response option
 val serializeRequest  : request -> string
 val serializeResponse : response -> string
+(* NONE if a field could break the message, e.g. CR/LF in a header value *)
+val serializeRequestChecked  : request -> string option
+val serializeResponseChecked : response -> string option
 val targetUri       : request -> Uri.uri
 
 val text            : int -> string -> response   (* text/plain helper *)
@@ -79,14 +82,16 @@ val out  = Http.serializeResponse resp
 
 Convenience constructors for common messages. Request builders default the
 version to `HTTP/1.1`; `post`/`put` set `Content-Length` from the body.
-`redirect` produces a `302 Found` with a `Location` header, and `html` a `200`
+`redirect` produces a `302 Found` with a `Location` header and
+`Content-Length: 0`, and `html` a `200`
 `text/html` response.
 
 ```sml
 Http.serializeRequest (Http.get "/a?b=c")          (* "GET /a?b=c HTTP/1.1\r\n\r\n" *)
 Http.serializeRequest (Http.post "/submit" "hello")
   (* "POST /submit HTTP/1.1\r\nContent-Length: 5\r\n\r\nhello" *)
-Http.serializeResponse (Http.redirect "/new")      (* "...302 Found\r\nLocation: /new\r\n\r\n" *)
+Http.serializeResponse (Http.redirect "/new")      
+  (* "...302 Found\r\nLocation: /new\r\nContent-Length: 0\r\n\r\n" *)
 Http.serializeResponse (Http.html "<h1>hi</h1>")   (* Content-Type: text/html; charset=utf-8 *)
 ```
 
@@ -111,12 +116,11 @@ make cli         # build bin/http (MLton)
 make example     # build + run the demo
 ```
 
-**62 deterministic checks**, green under both compilers.
+**142 deterministic checks**, green under both compilers.
 
 Numeric fields parsed from untrusted messages (response status code,
-`Content-Length`) are range-checked via `IntInf` and bounded to a fixed 32-bit
-signed range, so an oversized value returns `NONE` instead of raising
-`Overflow`. This matters because on this toolchain MLton's `Int` is 32-bit and
+`Content-Length`, chunk size) must be digits only and at most 2147483647, so an
+invalid or oversized value returns `NONE` instead of raising `Overflow`. This matters because on this toolchain MLton's `Int` is 32-bit and
 Poly/ML's is 63-bit (both fixed width; only `IntInf` is arbitrary precision),
 so an unchecked parse would crash on MLton and diverge from Poly/ML.
 
@@ -181,7 +185,7 @@ lib/github.com/sjqtentacles/
     sources.mlb sml-http.mlb
   sml-uri/              vendored dependency (committed)
 bin/http.{sml,mlb}      CLI
-test/                   Harness suite (62 checks)
+test/                   Harness suite (142 checks)
 ```
 
 ## Vendoring
